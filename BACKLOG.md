@@ -52,7 +52,11 @@
 
 ## Мобильный клиент
 
-- Клиента из `SPEC.md` §2 и `AGENTS.md` §3 в репозитории нет: Flutter (чат, дашборды, подтверждения), локальные STT/TTS `sherpa-onnx` на Hexagon NPU / XNNPACK, `NotificationListenerService` для банковских пушей. Аудио на сервер по-прежнему не предусмотрено; сервер отдаёт текст предложений.
+Срез после каркаса в `mobile_app/`. Аудио на сервер по-прежнему не уходит; сервер отдаёт текст предложений.
+
+- `android/app/libs/sherpa-onnx.aar` нет, файлов модели, которые ждёт клиент, тоже нет. Сборка подключает заглушку. Имена этих файлов `SPEC.md` не задаёт.
+- `Caddyfile` проксирует только `core:8000`. `POST /internal/bank-push` обслуживает `mcp-finance`, наружу этот путь не опубликован.
+- Белый список уведомлений — `ru.tinkoff.mb`, `ru.sberbankmobile` и `ru.alfabank.mobile.android`. Других package id в `SPEC.md` нет.
 
 ## CI
 

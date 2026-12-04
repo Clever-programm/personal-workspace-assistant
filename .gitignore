@@ -149,6 +149,10 @@ activemq-data/
 # SageMath parsed files
 *.sage.py
 
+# Flutter sources. The Python pattern `lib/` would otherwise hide mobile_app/lib.
+!mobile_app/lib/
+!mobile_app/lib/**
+
 # Environments
 .env
 .envrc

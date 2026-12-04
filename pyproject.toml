@@ -29,6 +29,8 @@ dev = [
     "beautifulsoup4>=4.12",
     "fastmcp>=2",
     "mypy>=1.13",
+    "pandas>=2.2",
+    "pdfplumber>=0.11",
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
     "respx>=0.21",
@@ -54,8 +56,10 @@ src = [
     "cli",
     "tests",
     "mcp_servers/_template",
+    "mcp_servers/finance",
     "mcp_servers/github",
     "mcp_servers/gitlab",
+    "mcp_servers/marketplaces",
     "mcp_servers/university",
     "watchdog",
 ]
@@ -80,7 +84,9 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = [
     "tests",
     "mcp_servers/_template/tests",
+    "mcp_servers/finance/tests",
     "mcp_servers/github/tests",
     "mcp_servers/gitlab/tests",
+    "mcp_servers/marketplaces/tests",
     "mcp_servers/university/tests",
 ]

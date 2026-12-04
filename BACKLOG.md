@@ -60,7 +60,10 @@
 
 ## CI
 
-- `SPEC.md` §3 называет GitHub Actions или GitLab CI и self-hosted runner в WSL2. Workflow в репозитории нет.
+Срез после `.github/workflows/deploy.yml` и `.gitlab-ci.yml`.
+
+- Раннер self-hosted в WSL2 должен уже существовать и нести метку `self-hosted`. Workflow его не регистрирует и облачный раннер не запрашивает.
+- `ollama` и `postgres` выкладка не пересобирает и не перезапускает, даже если изменился их блок в `docker-compose.yml`.
 
 ## Личный кабинет: видели, парсер не читает
 

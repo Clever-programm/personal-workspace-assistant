@@ -1,0 +1,52 @@
+# Локальный self-hosted runner в WSL2. GitHub-hosted (ubuntu-latest) не используется.
+name: deploy
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-os-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COMPOSE_PROJECT_NAME: personal-workspace-assistant
+  DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  DIFF_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  checks:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch origin main
+      - name: ruff, mypy, pytest изменённых сервисов
+        run: python3 scripts/ci/run_checks.py
+
+  release:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.checks.result == 'success'
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch origin main
+      - name: alembic и изменённые сервисы compose
+        run: python3 scripts/ci/release.py --no-apk
+      - name: APK, если менялся mobile_app
+        run: python3 scripts/ci/release.py --apk-only
+      - name: Сохранить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-os-apk
+          path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: ignore

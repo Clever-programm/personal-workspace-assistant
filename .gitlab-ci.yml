@@ -1,0 +1,50 @@
+# Локальный self-hosted runner в WSL2. Shared runners GitLab.com не запрашиваются.
+# У раннера должен быть тег self-hosted.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+variables:
+  GIT_DEPTH: "0"
+  COMPOSE_PROJECT_NAME: personal-workspace-assistant
+
+default:
+  tags:
+    - self-hosted
+  before_script:
+    - git fetch origin "$CI_DEFAULT_BRANCH"
+
+stages:
+  - check
+  - release
+
+checks:
+  stage: check
+  script:
+    - python3 scripts/ci/run_checks.py
+
+release:
+  stage: release
+  resource_group: personal-os-release
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 scripts/ci/release.py --no-apk
+
+apk:
+  stage: release
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - mobile_app/**/*
+  script:
+    - python3 scripts/ci/release.py --apk-only
+  artifacts:
+    name: personal-os-apk
+    expire_in: 14 days
+    paths:
+      - mobile_app/build/app/outputs/flutter-apk/app-release.apk

@@ -25,10 +25,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "apscheduler>=3.10,<4",
+    "beautifulsoup4>=4.12",
     "fastmcp>=2",
     "mypy>=1.13",
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
+    "respx>=0.21",
     "ruff>=0.8",
 ]
 watchdog = [
@@ -46,7 +49,16 @@ include = ["core*", "cli*"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["core", "cli", "tests", "mcp_servers/_template", "watchdog"]
+src = [
+    "core",
+    "cli",
+    "tests",
+    "mcp_servers/_template",
+    "mcp_servers/github",
+    "mcp_servers/gitlab",
+    "mcp_servers/university",
+    "watchdog",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
@@ -65,4 +77,10 @@ follow_imports = "skip"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests", "mcp_servers/_template/tests"]
+testpaths = [
+    "tests",
+    "mcp_servers/_template/tests",
+    "mcp_servers/github/tests",
+    "mcp_servers/gitlab/tests",
+    "mcp_servers/university/tests",
+]

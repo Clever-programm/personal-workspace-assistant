@@ -86,6 +86,63 @@ services:
       ollama:
         condition: service_started
 
+  # SPEC.md §4.1–§4.2. Снаружи порты не публикуются: ядро ходит по SSE внутри сети.
+  mcp-gitlab:
+    build:
+      context: ./mcp_servers/gitlab
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: ${REDIS_URL}
+      GITLAB_URL: ${GITLAB_URL:-}
+      GITLAB_TOKEN: ${GITLAB_TOKEN:-}
+      GITLAB_FULLADDR_CORP_1: ${GITLAB_FULLADDR_CORP_1:-}
+      GITLAB_API_TOKEN_CORP_1: ${GITLAB_API_TOKEN_CORP_1:-}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mcp-github:
+    build:
+      context: ./mcp_servers/github
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: ${REDIS_URL}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
+      GITHUB_API_TOKEN: ${GITHUB_API_TOKEN:-}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mcp-university:
+    build:
+      context: ./mcp_servers/university
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: ${REDIS_URL}
+      LK_SAMGTU_LOGIN: ${LK_SAMGTU_LOGIN:-}
+      LK_SAMGTU_PASSWORD: ${LK_SAMGTU_PASSWORD:-}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   qdrant_data:

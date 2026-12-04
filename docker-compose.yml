@@ -69,7 +69,11 @@ services:
       REDIS_URL: ${REDIS_URL}
       QDRANT_URL: ${QDRANT_URL}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      MCP_SSE_URLS: ${MCP_SSE_URLS:-}
       JWT_SECRET: ${JWT_SECRET}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
+      TOTP_SECRET: ${TOTP_SECRET:-}
     expose:
       - "8000"
     depends_on:

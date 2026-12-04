@@ -7,6 +7,7 @@ ENV PYTHONUNBUFFERED=1
 
 COPY pyproject.toml README.md LICENSE ./
 COPY core ./core
+COPY cli ./cli
 COPY alembic.ini ./
 COPY alembic ./alembic
 

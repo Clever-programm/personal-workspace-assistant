@@ -1,7 +1,7 @@
 [project]
 name = "personal-workspace-assistant"
 version = "0.0.0"
-description = "Personal OS — скелет ядра (FastAPI, SQLAlchemy 2.0, asyncpg)"
+description = "Personal OS — ядро (FastAPI, LangGraph, MCP SSE) и отладочный TUI"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -9,13 +9,25 @@ dependencies = [
     "alembic>=1.14",
     "asyncpg>=0.30",
     "fastapi>=0.115",
+    "httpx>=0.27",
+    "langgraph>=0.2",
+    "mcp>=1.9",
+    "openai>=1.60",
+    "pydantic-settings>=2.6",
+    "pyjwt>=2.10",
+    "pyotp>=2.9",
+    "redis>=5.2",
     "sqlalchemy[asyncio]>=2.0,<2.1",
+    "textual>=1.0",
     "uvicorn>=0.32",
+    "websockets>=13",
 ]
 
 [project.optional-dependencies]
 dev = [
     "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
     "ruff>=0.8",
 ]
 
@@ -24,12 +36,12 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["core*"]
+include = ["core*", "cli*"]
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["core"]
+src = ["core", "cli", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
@@ -37,4 +49,9 @@ select = ["E", "F", "I", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["core"]
+packages = ["core", "cli", "tests"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

@@ -1,0 +1,17 @@
+# HTTPS (Let's Encrypt) и прокси на core. WebSocket: SPEC.md §5, AGENTS.md §3.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	handle /ws/* {
+		reverse_proxy core:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		encode gzip
+		reverse_proxy core:8000
+	}
+}

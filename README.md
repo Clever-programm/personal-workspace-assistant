@@ -1,8 +1,8 @@
 # Personal OS
 
-Личный контур для учёбы, GitLab, финансов, маркетплейсов и черновиков форм. Домашний сервер держит PostgreSQL, Redis, Qdrant и локальную модель. Телефон позже распознаёт и озвучивает речь сам; на сервер уходит уже текст.
+Личный контур для учёбы, GitLab, финансов, маркетплейсов и черновиков форм. Домашний сервер держит PostgreSQL, Redis, Qdrant и локальную модель. Телефон распознаёт и озвучивает речь сам; на сервер уходит уже текст.
 
-Сейчас в репозитории скелет MCP-серверов и ядро:
+Сейчас в репозитории ядро, доменные MCP, отладочный TUI, watchdog Windows, каркас Android и CI на своём раннере:
 
 - вход в два шага (пароль, затем TOTP) и JWT;
 - дашборды по таблицам из `ARCHITECTURE.md`;
@@ -10,7 +10,7 @@
 - нарезка ответа модели по предложениям (`speech_chunk`);
 - терминальный TUI для отладки.
 
-Парсеры сайтов и Playwright живут не в `core/`. Доменные каталоги `mcp_servers/` по-прежнему без инструментов и без сервисов в compose. Эталон `mcp_servers/_template/` подключается к PostgreSQL и Redis и перед работой читает `GAME_MODE`. Watchdog — процесс хоста Windows, не часть `core/`.
+Парсеры сайтов и Playwright живут не в `core/`, а в своих каталогах `mcp_servers/`. Эталон `mcp_servers/_template/` подключается к PostgreSQL и Redis и перед работой читает `GAME_MODE`; сервиса compose у него нет. Watchdog — процесс хоста Windows, не часть `core/`.
 
 ## Состав
 
@@ -18,10 +18,20 @@
 | --- | --- |
 | `core/` | FastAPI, LangGraph, доступ к Postgres и Redis |
 | `cli/` | TUI (`python -m cli`) |
-| `mcp_servers/` | по домену, эталон в `mcp_servers/_template/` |
+| `mcp_servers/_template/` | эталон FastMCP, инструмент `template_status`; в compose не входит |
+| `mcp_servers/gitlab/` | Issue, Merge Request, пайплайны и коммиты; сервис `mcp-gitlab` |
+| `mcp_servers/university/` | расписание, новые оценки и дедлайны кабинета; сервис `mcp-university` |
+| `mcp_servers/github/` | Issue, Pull Request, проверки и коммиты; сервис `mcp-github` |
+| `mcp_servers/finance/` | `POST /internal/bank-push`, выписки CSV/PDF и конверты; сервис `mcp-finance` |
+| `mcp_servers/marketplaces/` | статусы заказов Ozon и Wildberries, сравнение цен; сервис `mcp-marketplaces` |
+| `mcp_servers/vault/` | профиль, документы и поиск портфолио в Qdrant; сервис `mcp-vault` |
+| `mcp_servers/browser_agent/` | черновик формы и `confirm_and_submit` после подтверждения; сервис `mcp-browser-agent` |
 | `watchdog/` | демон Windows: `GAME_MODE` в Redis и выгрузка Ollama |
+| `mobile_app/` | каркас Flutter: чат, задачи, конверты, локальная речь, банковские пуши |
 | `alembic/` | схема PostgreSQL 16 |
-| `docker-compose.yml` | Postgres, Qdrant, Redis, Ollama, Caddy, core |
+| `docker-compose.yml` | Postgres, Qdrant, Redis, Ollama, Caddy, core и MCP-сервисы из таблицы, кроме `_template` |
+| `.github/workflows/deploy.yml`, `.gitlab-ci.yml` | проверки и выкладка на self-hosted runner в WSL2 |
+| `scripts/ci/` | выбор изменившихся сервисов для ruff, mypy, pytest, alembic, compose и APK |
 | `SPEC.md`, `ARCHITECTURE.md`, `AGENTS.md` | задание и правила |
 | `BACKLOG.md` | что этот срез сознательно не закрывает |
 
@@ -42,8 +52,9 @@ Copy-Item .env.example .env
 - `TOTP_SECRET` — base32. Тот же секрет добавляется в приложение-аутентификатор. Пока он пуст, `POST /auth/totp` отвечает 503
 - `OLLAMA_MODEL` — тег модели в Ollama. Пока пусто, обычный запрос в чат возвращает ошибку и модель не вызывается
 - `DOMAIN`, `ACME_EMAIL` — сертификат Caddy
+- `VAULT_FERNET_KEY` — ключ Fernet для `mcp-vault`. Плейсхолдер из примера не является ключом, и сервис с ним не стартует
 
-`DATABASE_URL` в `.env.example` указывает на хост `postgres` внутри сети compose. `MCP_SSE_URLS` можно оставить пустым: чат тогда без инструментов.
+`DATABASE_URL` в `.env.example` указывает на хост `postgres` внутри сети compose. `MCP_SSE_URLS` можно оставить пустым: чат тогда без инструментов. Пример адресов в комментарии `.env.example` — SSE сервисов compose (`mcp-gitlab`, `mcp-github`, `mcp-finance`, `mcp-marketplaces`, `mcp-university`, `mcp-vault`, `mcp-browser-agent`). Остальные ключи того файла описаны рядом с ними.
 
 ## Стек
 
@@ -140,14 +151,24 @@ Register-ScheduledTask -TaskName "PersonalOS-GameModeWatchdog" -Action $action -
 
 Снять задачу: `Unregister-ScheduledTask -TaskName "PersonalOS-GameModeWatchdog" -Confirm:$false`.
 
+## Android
+
+`mobile_app/` — каркас, не сборка для магазина. Чат ходит в существующий `/ws/chat`, задачи читают `/api/dashboard/tasks` (университет и GitLab), конверты и счета — маршруты `/api/dashboard/finance/`. Речь sherpa-onnx остаётся на телефоне: сначала QNN, затем XNNPACK. Без `android/app/libs/sherpa-onnx.aar` и файлов модели в каталоге приложения init речи не поднимается, текстовый чат при этом работает. Подтверждение формы — prompt с `confirm_and_submit`, не отдельный REST. Банковский пуш шлёт `NotificationListenerService` на `POST /internal/bank-push`. Caddy этот путь не проксирует.
+
+## CI
+
+`.github/workflows/deploy.yml` и `.gitlab-ci.yml` рассчитаны на уже запущенный self-hosted runner в WSL2 с меткой `self-hosted`. Workflow раннер не регистрирует и облачный раннер не запрашивает.
+
+На любой push и любой pull request `ruff`, `mypy` и `pytest` идут только по изменившимся `core` и `mcp_servers/*`. На push в `main`, после зелёных проверок, выполняется `alembic upgrade head`, затем `docker compose up -d --build --no-deps` только для изменившихся сервисов. `ollama` и `postgres` эта выкладка не пересобирает. Если менялся `mobile_app/`, `flutter build apk --release` сохраняет APK как artifact `personal-os-apk`.
+
 ## Проверки без GPU
 
 ```powershell
 python -m pip install -e ".[dev,watchdog]"
-python -m ruff check core cli tests mcp_servers/_template watchdog
-python -m ruff format --check core cli tests mcp_servers/_template watchdog
+python -m ruff check core cli tests mcp_servers watchdog scripts/ci
+python -m ruff format --check core cli tests mcp_servers watchdog scripts/ci
 python -m mypy --strict core cli tests mcp_servers/_template watchdog
 python -m pytest
 ```
 
-Живые Postgres, Redis, Ollama, MCP и видеокарта этим набором не требуются.
+`pytest` из корня берёт все пути из `pyproject.toml`, включая тесты доменных MCP. `mypy` для сервера со своим `mypy.ini` запускается этим файлом из корня; без него — `mypy --strict` из каталога сервера. Так же делает `scripts/ci/run_checks.py`. Живые Postgres, Redis, Ollama, MCP и видеокарта этим набором не требуются.

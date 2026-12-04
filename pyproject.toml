@@ -1,0 +1,40 @@
+[project]
+name = "personal-workspace-assistant"
+version = "0.0.0"
+description = "Personal OS — скелет ядра (FastAPI, SQLAlchemy 2.0, asyncpg)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "sqlalchemy[asyncio]>=2.0,<2.1",
+    "uvicorn>=0.32",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.13",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["core*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["core"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["core"]

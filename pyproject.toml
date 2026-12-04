@@ -25,10 +25,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "fastmcp>=2",
     "mypy>=1.13",
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
     "ruff>=0.8",
+]
+watchdog = [
+    "nvidia-ml-py>=12",
+    "psutil>=6",
 ]
 
 [build-system]
@@ -41,7 +46,7 @@ include = ["core*", "cli*"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["core", "cli", "tests"]
+src = ["core", "cli", "tests", "mcp_servers/_template", "watchdog"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
@@ -49,9 +54,15 @@ select = ["E", "F", "I", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["core", "cli", "tests"]
+packages = ["core", "cli", "tests", "watchdog"]
+mypy_path = ["mcp_servers/_template"]
+
+[[tool.mypy.overrides]]
+module = ["pynvml", "psutil", "psutil.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests"]
+testpaths = ["tests", "mcp_servers/_template/tests"]

@@ -2,7 +2,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir fastmcp
+RUN pip install --no-cache-dir \
+    "fastmcp" \
+    "sqlalchemy[asyncio]>=2.0,<2.1" \
+    "asyncpg>=0.30" \
+    "redis>=5.2"
 
 COPY server.py schemas.py ./
 

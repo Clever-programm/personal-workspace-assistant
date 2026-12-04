@@ -27,6 +27,7 @@ dependencies = [
 dev = [
     "apscheduler>=3.10,<4",
     "beautifulsoup4>=4.12",
+    "cryptography>=44",
     "fastmcp>=2",
     "mypy>=1.13",
     "pandas>=2.2",
@@ -56,11 +57,13 @@ src = [
     "cli",
     "tests",
     "mcp_servers/_template",
+    "mcp_servers/browser_agent",
     "mcp_servers/finance",
     "mcp_servers/github",
     "mcp_servers/gitlab",
     "mcp_servers/marketplaces",
     "mcp_servers/university",
+    "mcp_servers/vault",
     "watchdog",
 ]
 
@@ -78,15 +81,22 @@ module = ["pynvml", "psutil", "psutil.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 
+[[tool.mypy.overrides]]
+module = ["playwright", "playwright.*", "qdrant_client", "qdrant_client.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = [
     "tests",
     "mcp_servers/_template/tests",
+    "mcp_servers/browser_agent/tests",
     "mcp_servers/finance/tests",
     "mcp_servers/github/tests",
     "mcp_servers/gitlab/tests",
     "mcp_servers/marketplaces/tests",
     "mcp_servers/university/tests",
+    "mcp_servers/vault/tests",
 ]

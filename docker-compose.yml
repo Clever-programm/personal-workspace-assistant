@@ -160,6 +160,45 @@ services:
       redis:
         condition: service_healthy
 
+  mcp-vault:
+    build:
+      context: ./mcp_servers/vault
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: ${REDIS_URL}
+      QDRANT_URL: ${QDRANT_URL}
+      VAULT_FERNET_KEY: ${VAULT_FERNET_KEY}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
+  mcp-browser-agent:
+    build:
+      context: ./mcp_servers/browser_agent
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: ${REDIS_URL}
+      VAULT_BASE_URL: ${VAULT_BASE_URL:-http://mcp-vault:8000}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mcp-vault:
+        condition: service_started
+
   mcp-university:
     build:
       context: ./mcp_servers/university
